@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { makeReactorCoolingSystem } from "./reactor.ts";
+import { makeReactorCoolingSystem } from "../src/reactor.ts";
 
 // A worked example to model the pattern: build a fresh reactor, drive it into a
 // known state, then assert one idea at a time so a failure points at its cause.
