@@ -4,10 +4,12 @@ import { makeReactorCoolingSystem } from "../src/reactor.ts";
 // A worked example to model the pattern: build a fresh reactor, drive it into a
 // known state, then assert one idea at a time so a failure points at its cause.
 test("reports stable when cooling exceeds heat", () => {
+    // 一个新的冷却系统 object
 	const reactor = makeReactorCoolingSystem(3, 300, 650);
 	reactor.setPowerMw(200); // heat 24/min, cooling 54/min => net cooling
 	const report = reactor.evaluateSafety();
 
+	// 用得到的 report 去做比对
 	expect(report.status).to.equal("stable");
 	expect(report.minutesToCritical).to.be.null;
 	expect(report.shouldScram).to.be.false;
@@ -17,20 +19,54 @@ test("reports stable when cooling exceeds heat", () => {
 // Replace each `test.todo` below with a real test (see the README tasks).
 
 describe("TASK 1: partition inputs so every status is reached", () => {
-	// evaluateSafety has four branches: emergency (temperature at or above critical - 20),
-	// emergency (all pumps offline under power), warning (net heating), stable.
-	test.todo("reports warning when heating is net positive");
-	test.todo("reports emergency, with shouldScram true, when every pump is offline under power");
-	test.todo("reports emergency at exactly critical - 20 (drive it there with tick)");
+	test("reports warning when heating is net positive", () => {
+		const reactor = makeReactorCoolingSystem(1, 300, 650);
+		reactor.setPowerMw(400); // heat 48/min, cooling 18/min => net +30
+
+		const report = reactor.evaluateSafety();
+
+		expect(report.status).to.equal("warning");
+		expect(report.shouldScram).to.be.false;
+	});
+
+	test("reports emergency, with shouldScram true, when every pump is offline under power", () => {
+		const reactor = makeReactorCoolingSystem(2, 300, 650);
+		reactor.setPowerMw(100);
+		reactor.setPumpOnline(0, false);
+		reactor.setPumpOnline(1, false);
+
+		const report = reactor.evaluateSafety();
+
+		// temperature is still 300, far from 630, so only the pump rule can cause this
+		expect(report.status).to.equal("emergency");
+		expect(report.shouldScram).to.be.true;
+	});
+
+	test("reports emergency at exactly critical - 20 (drive it there with tick)", () => {
+		const reactor = makeReactorCoolingSystem(1, 300, 650);
+		reactor.setPowerMw(400); // net +30/min
+		reactor.tick(11); // 300 + 30 * 11 = 630 = 650 - 20
+
+		const report = reactor.evaluateSafety();
+
+		expect(reactor.snapshot().coolantTempC).to.be.closeTo(630, 0.001);
+		expect(report.status).to.equal("emergency");
+		expect(report.shouldScram).to.be.true;
+	});
 });
 
 describe("TASK 2: partition the outputs", () => {
-	test.todo("minutesToCritical is null when not heating");
+    // 预期 minutesToCritical 是 null
+    test.todo("minutesToCritical is null when not heating");
+
+	// 预期 minutesToCritical 得到 20
 	test.todo("minutesToCritical is the gap over the net heat, rounded up, when heating");
 });
 
 // TASK 3 applies to every test above and below: assert status, minutesToCritical,
 // and shouldScram one at a time, not as one equality on the whole report.
+
+// 这是一条通用建议，不深度对比整个 report，而是按照 status → minutesToCritical → shouldScram 这个顺序来测试
 
 describe("TASK 4: boundaries and rejected inputs", () => {
 	// Temperatures come from power * 0.12, so use to.be.closeTo(x, delta), not to.equal.

@@ -10,9 +10,11 @@ export type CoolingAssessment = {
 
 export type ReactorSnapshot = {
 	powerMw: number;
-	coolantTempC: number;
+	coolantTempC: number; // coolant 指冷却剂，一般是水
 	pumpOnline: boolean[];
 };
+
+// 定义返回值（冷却系统）的类型
 
 /** The operations a reactor cooling system provides. */
 export type ReactorCoolingSystem = {
@@ -20,14 +22,14 @@ export type ReactorCoolingSystem = {
 	 * Sets reactor output power in megawatts.
 	 * @throws {Error} when powerMw is outside [0, 1000].
 	 */
-	setPowerMw(powerMw: number): void;
+	setPowerMw: (powerMw: number) => void;
 	/**
 	 * Marks a pump as online/offline by index.
 	 * @throws {Error} when index is out of range.
 	 */
 	setPumpOnline(index: number, online: boolean): void;
 	/** Returns the number of currently online pumps. */
-	activePumpCount(): number;
+	activePumpCount: () => number;
 	/**
 	 * Advances thermal state by the given number of minutes.
 	 * @throws {Error} when minutes <= 0.
@@ -41,6 +43,7 @@ export type ReactorCoolingSystem = {
 	snapshot(): ReactorSnapshot;
 };
 
+// 值出错，则中断代码，直接抛出异常
 function assertValidConstruction(pumpCount: number, initialTempC: number, criticalTempC: number): void {
 	if (pumpCount <= 0) {
 		throw new Error("pumpCount must be positive");
@@ -81,14 +84,20 @@ function countActivePumps(pumpOnline: boolean[]): number {
 	return count;
 }
 
+// 反应堆每分钟产生的热，减去泵每分钟带走的热，等于每分钟反应堆留下的热量
+// > 0 则 warning，严重时可能出发 emergency
 function netHeatPerMinute(powerMw: number, activePumps: number): number {
 	return powerMw * 0.12 - activePumps * 18;
 }
 
+// 计算经过一定时间后的新温度
+// 题干规定了环境温度：温度永远不会低于 250
+// coolantTempC 是当前温度
 function applyTick(coolantTempC: number, powerMw: number, activePumps: number, minutes: number): number {
 	return Math.max(250, coolantTempC + netHeatPerMinute(powerMw, activePumps) * minutes);
 }
 
+// 产出一份评估报告
 function evaluateCoolingSafety(
 	coolantTempC: number,
 	criticalTempC: number,
@@ -116,15 +125,16 @@ function evaluateCoolingSafety(
 
 	let minutesToCritical: number | null = null;
 	if (netHeat > 0) {
-		const gap = criticalTempC - coolantTempC;
+        const gap = criticalTempC - coolantTempC;
+		// 这里用了三元操作符
 		minutesToCritical = gap <= 0 ? 0 : Math.ceil(gap / netHeat);
 	}
 
 	return {
-		status,
-		activePumps,
-		netCoolingPerMinute,
-		minutesToCritical,
+		status: status,
+		activePumps: activePumps,
+		netCoolingPerMinute: netCoolingPerMinute,
+		minutesToCritical: minutesToCritical,
 		shouldScram,
 	};
 }
@@ -149,19 +159,25 @@ export function makeReactorCoolingSystem(
 	assertValidConstruction(pumpCount, initialTempC, criticalTempC);
 	let powerMw = 0;
 	let coolantTempC = initialTempC;
-	let pumpOnline: boolean[] = new Array(pumpCount).fill(true);
+    let pumpOnline: boolean[] = new Array(pumpCount).fill(true);
+
+    function settingPowerMw(newPowerMw: number): void {
+		assertPowerInRange(newPowerMw);
+		powerMw = newPowerMw;
+    }
+
 	return {
-		setPowerMw(newPowerMw: number): void {
-			assertPowerInRange(newPowerMw);
-			powerMw = newPowerMw;
-		},
+		setPowerMw: settingPowerMw,
+		// 设置某个 pump 为 online 状态
 		setPumpOnline(index: number, online: boolean): void {
 			assertPumpIndexInRange(index, pumpOnline.length);
 			pumpOnline[index] = online;
 		},
 		activePumpCount(): number {
 			return countActivePumps(pumpOnline);
-		},
+        },
+
+        // 模拟时间流逝
 		tick(minutes: number): void {
 			assertPositiveMinutes(minutes);
 			coolantTempC = applyTick(coolantTempC, powerMw, countActivePumps(pumpOnline), minutes);
@@ -170,8 +186,8 @@ export function makeReactorCoolingSystem(
 			return evaluateCoolingSafety(coolantTempC, criticalTempC, powerMw, pumpOnline);
 		},
 		startEmergencyCooldown(): void {
-			powerMw = 0;
-			pumpOnline = new Array(pumpOnline.length).fill(true);
+			powerMw = 0;  // 停掉反应堆
+			pumpOnline = new Array(pumpOnline.length).fill(true); // 开动所有 pump（都 online）
 		},
 		snapshot(): ReactorSnapshot {
 			return { powerMw, coolantTempC, pumpOnline: [...pumpOnline] };

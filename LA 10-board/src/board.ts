@@ -16,9 +16,10 @@ export class Task {
 	title: string;
 	assignee: string;
 	estimatedHours: number;
-	workedHours: number = 0;
+	workedHours: number = 0; // 默认值
 	status: Status = "backlog";
 
+	// 构造函数
 	constructor(title: string, assignee: string, estimatedHours: number) {
 		if (estimatedHours <= 0) {
 			throw new Error("estimatedHours must be > 0");
@@ -72,10 +73,12 @@ export class ProjectBoard {
 		return this.tasks.filter((t) => t.assignee === name);
 	}
 
+	// 生成所有 task 的副本
 	snapshotProject(): ProjectSnapshot {
 		return { tasks: this.tasks.map((t) => t.snapshot()) };
 	}
 
+	// 计算自快照以来记录的工时差值
 	diffHoursWorked(snapshot: ProjectSnapshot): number {
 		let before = 0;
 		for (const t of snapshot.tasks) {

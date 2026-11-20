@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { IrrigationSystem, WaterBudgetPolicy, Zone } from "../src/irrigation";
+import { IrrigationSystem, WaterBudgetPolicy, Zone } from "../src/irrigation-after";
 
 describe("Zone", () => {
 	test("needsWater is true only below the threshold", () => {
