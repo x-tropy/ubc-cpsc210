@@ -22,6 +22,17 @@ describe("Crate", () => {
 	test("add ignores a member that is already there", () => {
 		const crate = new Crate<Song>(sameSong).add(songA).add({ ...songA, durationSeconds: 999 });
 		expect(crate.size()).to.equal(1);
+    });
+
+	test("adding the same song twice, as two objects, leaves one member", () => {
+		const first: Song = { title: "Song A", artist: "Artist X", durationSeconds: 200 };
+		const second: Song = { title: "Song A", artist: "Artist X", durationSeconds: 200 };
+
+		const empty = new Crate<Song>(sameSong);
+		const afterFirst = empty.add(first);
+		const afterSecond = afterFirst.add(second);
+
+		expect(afterSecond.size()).toBe(1);
 	});
 
 	test("has uses the supplied sameness, not identity", () => {

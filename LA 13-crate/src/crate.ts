@@ -4,6 +4,7 @@ export type Song = {
 	durationSeconds: number;
 };
 
+// 替代原来的 ===，如果这两个属性的值一致，就认为两首歌相同
 export function sameSong(a: Song, b: Song): boolean {
 	return a.title === b.title && a.artist === b.artist;
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+// 每个 zone 的固定属性
 export type ZoneRecord = {
 	name: string;
 	moisture: number;
@@ -14,6 +15,7 @@ export type CycleDecision = {
 	moistureAfter: number;
 };
 
+// 给某个区域分配多少分钟
 export type Allocation = {
 	zoneName: string;
 	minutes: number;
@@ -24,6 +26,11 @@ export type Allocation = {
  * zones, validates the budget, decides each zone's minutes, and waters the
  * zones, all in one place.
  */
+
+// 1. 校验 zone
+// 2. 校验 budget
+// 3. 分配策略（每个 zone 分配多少分钟）
+// 4. 给水
 export class IrrigationSystem {
 	zones: ZoneRecord[];
 	totalBudgetMinutes: number;
@@ -41,7 +48,7 @@ export class IrrigationSystem {
 			assert(zone.absorptionPerMinute > 0, "absorptionPerMinute must be > 0");
 		}
 
-		this.zones = zones.map((zone) => ({ ...zone }));
+		this.zones = zones.map((zone) => ({ ...zone })); // object 展开语法，也是在复制值
 		this.totalBudgetMinutes = totalBudgetMinutes;
 		this.maxMinutesPerZone = maxMinutesPerZone;
 	}
@@ -58,16 +65,21 @@ export class IrrigationSystem {
 			let minutes = 0;
 
 			if (zone.moisture < zone.threshold && remaining > 0) {
-				const deficit = zone.threshold - zone.moisture;
-				const minutesNeeded = Math.ceil(deficit / zone.absorptionPerMinute);
-				minutes = Math.min(minutesNeeded, this.maxMinutesPerZone, remaining);
+                const deficit = zone.threshold - zone.moisture;
+				// 不足的部分需要通过浇水若干分钟补充
+                const minutesNeeded = Math.ceil(deficit / zone.absorptionPerMinute);
+				// 由最小值决定浇水分钟数
+                minutes = Math.min(minutesNeeded, this.maxMinutesPerZone, remaining);
+				// 用掉的分钟数从预算中减去
 				remaining = remaining - minutes;
 			}
 
 			const before = zone.moisture;
-			const increase = minutes * zone.absorptionPerMinute;
+            const increase = minutes * zone.absorptionPerMinute;
+			// 浇水后的新湿度
 			zone.moisture = Math.min(100, zone.moisture + increase);
 
+			// 把对某个 zone 的浇水详情记录在 decisions 里面
 			decisions.push({
 				zoneName: zone.name,
 				minutes: minutes,
